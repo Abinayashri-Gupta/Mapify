@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapify - AI Travel Assistant</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>
+    
+    <style>
+        :root {
+            --primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --primary-solid: #667eea;
+            --secondary: #f8fafc;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --card-bg: #ffffff;
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --radius: 16px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: var(--primary);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 2rem;
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .sidebar-section {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .sidebar-section:last-child {
+            border-bottom: none;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background: var(--secondary);
+            color: var(--text);
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-solid);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .content-area {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+        }
+
+        .search-section {
+            margin-bottom: 2rem;
+        }
+
+        .search-input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .search-input-group input {
+            flex: 1;
+        }
+
+        .voice-btn {
+            padding: 0.875rem 1.5rem;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary-solid);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-left-color: #3b82f6;
+        }
+
+        .suggestion-card {
+            background: linear-gradient(135deg, #10b98115 0%, #05966915 100%);
+            border-left-color: var(--accent);
+        }
+
+        .visualization-card {
+            background: linear-gradient(135deg, #fbbf2415 0%, #f59e0b15 100%);
+            border-left-color: #f59e0b;
+        }
+
+        .place-card {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        .place-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+        }
+
+        .place-image-placeholder {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .place-info h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .place-rating {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .place-details {
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .place-details strong {
+            color: var(--text);
+        }
+
+        .reviews-summary {
+            background: var(--secondary);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            margin-top: 1rem;
+            font-style: italic;
+            color: var(--text);
+        }
+
+        .map-container {
+            width: 100%;
+            height: 500px;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 400px;
+            margin-bottom: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .spinner {
+            border: 4px solid rgba(102, 126, 234, 0.1);
+            border-left-color: var(--primary-solid);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+            border-left: 4px solid #ef4444;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .chat-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 0.75rem;
+            background: var(--secondary);
+            border-radius: var(--radius-sm);
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chat-item:hover {
+            background: #e2e8f0;
+            transform: translateX(4px);
+        }
+
+        .trip-day {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .trip-day h4 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .trip-activities {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .trip-activity {
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .trip-activity strong {
+            display: block;
+            color: var(--primary-solid);
+            margin-bottom: 0.5rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            margin-top: 3rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: var(--primary-solid);
+            border-bottom-color: var(--primary-solid);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .correlation-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .correlation-btn {
+            padding: 0.75rem;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .correlation-btn:hover {
+            border-color: var(--primary-solid);
+            background: #f8fafc;
+            transform: translateY(-2px);
+        }
+
+        .tts-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .tts-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .history-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .history-modal.active {
+            display: flex;
+        }
+
+        .history-modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--radius);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .history-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .history-modal-header h3 {
+            font-size: 1.5rem;
+            color: var(--text);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: color 0.3s ease;
+        }
+
+        .close-modal:hover {
+            color: var(--text);
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+                max-height: none;
+            }
+
+            .place-card {
+                grid-template-columns: 1fr;
+            }
+
+            .trip-activities {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗺️Mapify</h1>
+            <p class="subtitle">Travel Assistant</p>
+        </header>
+
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>⚙️ Settings</h3>
+                    
+                    <div class="form-group">
+                        <label for="language">🌍 Language</label>
+                        <select id="language">
+                            {% for lang_name, lang_code in languages.items() %}
+                            <option value="{{ lang_code }}" {% if lang_code == 'en' %}selected{% endif %}>{{ lang_name.title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="radius">📍 Search Radius (meters)</label>
+                        <input type="number" id="radius" value="5000" min="500" max="50000" step="500">
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>🗓️ Trip Planner</h3>
+                    
+                    <div class="form-group">
+                        <label for="tripLocation">Destination</label>
+                        <input type="text" id="tripLocation" placeholder="Enter destination">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tripDays">Number of Days</label>
+                        <input type="number" id="tripDays" value="3" min="1" max="14">
+                    </div>
+
+                    <div class="form-group">
+                        <button class="btn btn-primary" onclick="generateItinerary()">✈️ Plan Trip</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>📊 Data Management</h3>
+                    
+                    <div class="form-group">
+                        <button class="btn btn-secondary" onclick="viewChatHistory()">📜 View History</button>
+                    </div>
+
+                    <div class="form-group">
+                        <button class="btn btn-danger" onclick="clearChatHistory()">🗑️ Clear All Data</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="content-area">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('search')">🔍 Search</button>
+                    <button class="tab" onclick="switchTab('results')">📍 Results</button>
+                    <button class="tab" onclick="switchTab('itinerary')">🗺️ Itinerary</button>
+                </div>
+
+                <div id="searchTab" class="tab-content active">
+                    <div class="search-section">
+                        <h2>🔎 Search for Places</h2>
+                        <p style="color: var(--text-light); margin-bottom: 1rem;">Ask me anything! For example: "Find restaurants in Paris" or "Show me hospitals near Tokyo"</p>
+                        
+                        <div class="search-input-group">
+                            <input type="text" id="searchQuery" placeholder="What are you looking for?" onkeypress="handleEnter(event)">
+                            <button class="voice-btn" onclick="startVoiceInput()">🎤 Speak</button>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="performSearch()">🔍 Search</button>
+                    </div>
+
+                    <div id="searchMessage"></div>
+                </div>
+
+                <div id="resultsTab" class="tab-content">
+                    <div id="resultsContainer"></div>
+                </div>
+
+                <div id="itineraryTab" class="tab-content">
+                    <div id="itineraryContainer">
+                        <p style="color: var(--text-light); text-align: center; padding: 3rem;">Use the Trip Planner in the sidebar to generate an itinerary</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer>
+            <p>© 2025 Mapify. All rights reserved. | Contact: abinayashrigupta05@gmail.com</p>
+        </footer>
+    </div>
+
+    <div id="historyModal" class="history-modal">
+        <div class="history-modal-content">
+            <div class="history-modal-header">
+                <h3>📜 Search History</h3>
+                <button class="close-modal" onclick="closeHistoryModal()">✕</button>
+            </div>
+            <div id="historyContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentLocation = null;
+        let currentPlaceTypes = [];
+        let map = null;
+        let markers = [];
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                performSearch();
+            }
+        }
+
+        function showLoading(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading...</p>
+                </div>
+            `;
+        }
+
+        function showError(containerId, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="error">❌ ${message}</div>`;
+        }
+
+        function showSuccess(containerId, message) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="success">✅ ${message}</div>`;
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('searchQuery').value;
+            const radius = document.getElementById('radius').value;
+            const language = document.getElementById('language').value;
+
+            if (!query) {
+                showError('searchMessage', 'Please enter a search query');
+                return;
+            }
+
+            showLoading('resultsContainer');
+            switchTab('results');
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        radius: radius,
+                        language: language
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentLocation = data.user_location;
+                    currentPlaceTypes = data.place_types;
+                    displayResults(data);
+                } else {
+                    showError('resultsContainer', data.error || 'An error occurred');
+                }
+            } catch (error) {
+                showError('resultsContainer', 'Failed to perform search: ' + error.message);
+            }
+        }
+
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+            let html = '';
+
+            html += `<h2>📍 Results for "${data.location}"</h2>`;
+
+            if (data.weather) {
+                html += `
+                    <div class="card weather-card">
+                        <h3>🌤️ Current Weather</h3>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <img src="http://openweathermap.org/img/w/${data.weather.weather[0].icon}.png" alt="Weather icon" style="width: 60px; height: 60px;">
+                            <div>
+                                <p style="font-size: 2rem; font-weight: bold; color: var(--text);">${data.weather.main.temp}°C</p>
+                                <p style="color: var(--text-light);">${data.weather.weather[0].description}</p>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem;">
+                            <div><strong>Feels Like:</strong> ${data.weather.main.feels_like}°C</div>
+                            <div><strong>Humidity:</strong> ${data.weather.main.humidity}%</div>
+                            <div><strong>Wind:</strong> ${data.weather.wind.speed} m/s</div>
+                        </div>
+                        ${data.weather.audio_base64 ? `<button class="tts-btn" onclick="playAudio('${data.weather.audio_base64}')">🔊 Listen</button>` : ''}
+                    </div>
+                `;
+            }
+
+            if (data.visualizations && data.visualizations.ratings) {
+                html += `
+                    <div class="card visualization-card">
+                        <h3>⭐ Top Rated Places</h3>
+                        <div class="chart-container" id="ratingsChart"></div>
+                    </div>
+                `;
+            }
+
+            html += '<div id="map" class="map-container"></div>';
+
+            if (data.places && data.places.length > 0) {
+                html += '<h3 style="margin: 2rem 0 1rem;">📌 Places Found</h3>';
+                data.places.forEach((place, index) => {
+                    const reviewId = `review-${index}`;
+                    html += `
+                        <div class="card place-card">
+                            <div>
+                                ${place.photo_url ? 
+                                    `<img src="${place.photo_url}" alt="${place.name}" class="place-image">` :
+                                    `<div class="place-image-placeholder">📍</div>`
+                                }
+                            </div>
+                            <div class="place-info">
+                                <h3>${place.name}</h3>
+                                ${place.rating !== 'N/A' ? `<span class="place-rating">⭐ ${place.rating}</span>` : ''}
+                                <p class="place-details"><strong>📍 Address:</strong> ${place.address}</p>
+                                ${place.phone !== 'N/A' ? `<p class="place-details"><strong>📞 Phone:</strong> ${place.phone}</p>` : ''}
+                                ${place.reviews_summary !== 'No reviews available.' ? `
+                                    <div class="reviews-summary">
+                                        <strong>💬 Reviews Summary:</strong><br>
+                                        <span id="${reviewId}">${place.reviews_summary}</span>
+                                        <button class="tts-btn" onclick="speakTextFromElement('${reviewId}')">🔊 Read Aloud</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                html += '<p style="text-align: center; padding: 2rem; color: var(--text-light);">No places found. Try a different search.</p>';
+            }
+
+            if (data.suggestions) {
+                html += `
+                    <div class="card suggestion-card">
+                        <h3>💡 Related Suggestions</h3>
+                        <div style="white-space: pre-wrap;">${data.suggestions}</div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="card">
+                    <h3>🔗 Explore More</h3>
+                    <div class="correlation-options">
+                        <button class="correlation-btn" onclick="exploreCorrelation('Find popular combinations')">🎯 Popular Combinations</button>
+                        <button class="correlation-btn" onclick="exploreCorrelation('Discover nearby attractions')">🏛️ Nearby Attractions</button>
+                        <button class="correlation-btn" onclick="exploreCorrelation('Suggest time-appropriate activities')">⏰ Time-Based Activities</button>
+                        <button class="correlation-btn" onclick="exploreCorrelation('Recommend local specialties')">🍽️ Local Specialties</button>
+                        <button class="correlation-btn" onclick="exploreCorrelation('Find complementary services')">🔧 Complementary Services</button>
+                    </div>
+                    <div id="correlationResults" style="margin-top: 1rem;"></div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            setTimeout(() => {
+                initMap(data.user_location, data.places);
+                
+                if (data.visualizations && data.visualizations.ratings) {
+                    renderRatingsChart(data.visualizations.ratings);
+                }
+            }, 100);
+        }
+
+        function renderRatingsChart(ratingsData) {
+            const data = [{
+                x: ratingsData.map(r => r.name),
+                y: ratingsData.map(r => r.rating),
+                type: 'bar',
+                marker: {
+                    color: ratingsData.map(r => r.rating),
+                    colorscale: [
+                        [0, '#ef4444'],
+                        [0.5, '#fbbf24'],
+                        [1, '#10b981']
+                    ],
+                    showscale: false
+                },
+                text: ratingsData.map(r => `⭐ ${r.rating}`),
+                textposition: 'outside'
+            }];
+
+            const layout = {
+                title: 'Top Rated Places',
+                xaxis: { title: 'Place Name', tickangle: -45 },
+                yaxis: { title: 'Rating', range: [0, 5] },
+                height: 400,
+                margin: { t: 50, b: 100, l: 50, r: 20 }
+            };
+
+            Plotly.newPlot('ratingsChart', data, layout, {responsive: true});
+        }
+
+        function initMap(userLocation, places) {
+            const mapElement = document.getElementById('map');
+            if (!mapElement) return;
+
+            const center = { lat: userLocation[0], lng: userLocation[1] };
+            map = new google.maps.Map(mapElement, {
+                zoom: 14,
+                center: center,
+                styles: [
+                    {
+                        featureType: 'all',
+                        elementType: 'geometry',
+                        stylers: [{ color: '#f5f5f5' }]
+                    },
+                    {
+                        featureType: 'water',
+                        elementType: 'geometry',
+                        stylers: [{ color: '#c9e9ff' }]
+                    }
+                ]
+            });
+
+            markers.forEach(marker => marker.setMap(null));
+            markers = [];
+
+            const userMarker = new google.maps.Marker({
+                position: center,
+                map: map,
+                title: 'Your Location',
+                icon: {
+                    url: 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png'
+                }
+            });
+            markers.push(userMarker);
+
+            places.forEach(place => {
+                const marker = new google.maps.Marker({
+                    position: { lat: place.location.lat, lng: place.location.lng },
+                    map: map,
+                    title: place.name,
+                    icon: {
+                        url: 'http://maps.google.com/mapfiles/ms/icons/red-dot.png'
+                    }
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `
+                        <div style="max-width: 250px;">
+                            <h4 style="margin-bottom: 0.5rem;">${place.name}</h4>
+                            ${place.rating !== 'N/A' ? `<p><strong>Rating:</strong> ⭐ ${place.rating}</p>` : ''}
+                            <p><strong>Address:</strong> ${place.address}</p>
+                            ${place.phone !== 'N/A' ? `<p><strong>Phone:</strong> ${place.phone}</p>` : ''}
+                        </div>
+                    `
+                });
+
+                marker.addListener('click', () => {
+                    infoWindow.open(map, marker);
+                });
+
+                markers.push(marker);
+            });
+        }
+
+        async function exploreCorrelation(type) {
+            const resultsDiv = document.getElementById('correlationResults');
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Generating suggestions...</p></div>';
+
+            try {
+                const response = await fetch('/explore_correlations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        type: type,
+                        place_types: currentPlaceTypes,
+                        location: currentLocation
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultsDiv.innerHTML = `
+                        <div style="background: white; padding: 1.5rem; border-radius: var(--radius-sm); margin-top: 1rem;">
+                            <h4>${type}</h4>
+                            <div style="white-space: pre-wrap; margin-top: 1rem;">${data.suggestions}</div>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `<div class="error">${data.error}</div>`;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Failed to get suggestions</div>`;
+            }
+        }
+
+        async function generateItinerary() {
+            const location = document.getElementById('tripLocation').value;
+            const days = document.getElementById('tripDays').value;
+
+            if (!location) {
+                alert('Please enter a destination');
+                return;
+            }
+
+            showLoading('itineraryContainer');
+            switchTab('itinerary');
+
+            try {
+                const response = await fetch('/generate_itinerary', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        location: location,
+                        num_days: days
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayItinerary(data.itinerary, data.location);
+                } else {
+                    showError('itineraryContainer', data.error || 'Failed to generate itinerary');
+                }
+            } catch (error) {
+                showError('itineraryContainer', 'Failed to generate itinerary: ' + error.message);
+            }
+        }
+
+        function displayItinerary(itinerary, location) {
+            const container = document.getElementById('itineraryContainer');
+            let html = `<h2>🗺️ Your Trip Itinerary for ${location}</h2>`;
+
+            for (const [day, activities] of Object.entries(itinerary)) {
+                html += `
+                    <div class="trip-day">
+                        <h4>📅 ${day}</h4>
+                        <div class="trip-activities">
+                            <div class="trip-activity">
+                                <strong>🌅 Morning</strong>
+                                <p><strong>${activities.morning.activity}</strong></p>
+                                <p>${activities.morning.description}</p>
+                                <p><em>Why interesting: ${activities.morning.why_interesting}</em></p>
+                            </div>
+                            <div class="trip-activity">
+                                <strong>☀️ Afternoon</strong>
+                                <p><strong>${activities.afternoon.activity}</strong></p>
+                                <p>${activities.afternoon.description}</p>
+                                <p><em>Why interesting: ${activities.afternoon.why_interesting}</em></p>
+                            </div>
+                            <div class="trip-activity">
+                                <strong>🌆 Evening</strong>
+                                <p><strong>${activities.evening.activity}</strong></p>
+                                <p>${activities.evening.description}</p>
+                                <p><em>Why interesting: ${activities.evening.why_interesting}</em></p>
+                            </div>
+                            <div class="trip-activity">
+                                <strong>🍽️ Restaurant</strong>
+                                <p><strong>${activities.restaurant.name}</strong> (${activities.restaurant.cuisine})</p>
+                                <p>${activities.restaurant.description}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function startVoiceInput() {
+            if (!('webkitSpeechRecognition' in window)) {
+                alert('Voice recognition is not supported in this browser. Please use Chrome.');
+                return;
+            }
+
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = function() {
+                document.getElementById('searchMessage').innerHTML = '<div class="success">🎤 Listening... Speak now!</div>';
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('searchQuery').value = transcript;
+                document.getElementById('searchMessage').innerHTML = `<div class="success">✅ You said: "${transcript}"</div>`;
+            };
+
+            recognition.onerror = function(event) {
+                document.getElementById('searchMessage').innerHTML = '<div class="error">❌ Error recognizing speech. Please try again.</div>';
+            };
+
+            recognition.start();
+        }
+
+        async function speakText(text) {
+            try {
+                const response = await fetch('/text_to_speech', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        lang: 'en'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    playAudio(data.audio);
+                } else {
+                    alert('Failed to generate audio');
+                }
+            } catch (error) {
+                console.error('Text-to-speech error:', error);
+                alert('Failed to generate audio. Please try again.');
+            }
+        }
+
+        function speakTextFromElement(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                const text = element.textContent || element.innerText;
+                speakText(text);
+            }
+        }
+
+        function playAudio(audioBase64) {
+            const audio = new Audio('data:audio/mp3;base64,' + audioBase64);
+            audio.play();
+        }
+
+        async function viewChatHistory() {
+            try {
+                const response = await fetch('/get_chat_history');
+                const data = await response.json();
+
+                if (data.chat_history.length === 0) {
+                    alert('No chat history yet');
+                    return;
+                }
+
+                let html = '<div class="chat-history">';
+                data.chat_history.forEach(item => {
+                    html += `
+                        <div class="chat-item" onclick="useHistoryQuery('${item.query.replace(/'/g, "\\'")}'); closeHistoryModal();">
+                            <strong>${item.location}</strong><br>
+                            <small>${item.query}</small><br>
+                            <small style="color: var(--text-light);">${new Date(item.timestamp).toLocaleString()} • ${item.place_count || 0} places found</small>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+
+                document.getElementById('historyContent').innerHTML = html;
+                document.getElementById('historyModal').classList.add('active');
+            } catch (error) {
+                alert('Failed to load chat history');
+            }
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').classList.remove('active');
+        }
+
+        function useHistoryQuery(query) {
+            document.getElementById('searchQuery').value = query;
+            switchTab('search');
+        }
+
+        async function clearChatHistory() {
+            if (confirm('⚠️ Are you sure you want to clear all chat history? This action cannot be undone.')) {
+                try {
+                    await fetch('/clear_chat_history', { method: 'POST' });
+                    alert('✅ All data cleared successfully');
+                    location.reload();
+                } catch (error) {
+                    alert('❌ Failed to clear data');
+                }
+            }
+        }
+
+        document.getElementById('historyModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeHistoryModal();
+            }
+        });
+    </script>
+</body>
+</html>
